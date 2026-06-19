@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<title>브롤 부전승 룰렛 v1.1</title>
+<title>브롤 부전승 룰렛 v1.2</title>
 <script>
 (function(){
   const _warn=console.warn.bind(console),_error=console.error.bind(console);
@@ -246,7 +246,7 @@ function App(){
             <span style={{fontSize:13,color:"#FFE234",fontWeight:900}}>{teamCount}개 팀 중 {byeCountInput}개 팀 부전승 추첨</span>
           </div>
           <button className="bb" onClick={handleStart} style={{padding:"14px 0",fontSize:18,letterSpacing:2,borderRadius:50,width:"100%"}}>추첨 시작 →</button>
-          <p style={{textAlign:"center",fontSize:9,color:"#334"}}>v1.1</p>
+          <p style={{textAlign:"center",fontSize:9,color:"#334"}}>v1.2</p>
         </div>
       </div>
     </div>
@@ -298,7 +298,7 @@ function App(){
   );
 
   const statusSection=(
-    <div className="card" style={{padding:16}}>
+    <div className="card" style={{padding:16,width:isPC?725:336}}>
       <div style={{marginBottom:10}}><span className="lbl">전체 팀 현황</span></div>
       <div style={{display:"grid",gridTemplateColumns:isPC?"repeat(auto-fill,minmax(110px,1fr))":"repeat(auto-fill,minmax(88px,1fr))",gap:6}}>
         {teams.map(t=>{
@@ -329,11 +329,11 @@ function App(){
         </div>
       </div>
       {/* 콘텐츠 */}
-      <div style={{position:"relative",zIndex:5,padding:isPC?"32px 40px":"24px 14px 0",maxWidth:isPC?1300:undefined,margin:isPC?"0 auto":undefined}}>
-        {isPC
-          ?<div style={{display:"grid",gridTemplateColumns:"1fr 380px",gap:28,alignItems:"start"}}><div>{rouletteSection}</div><div>{statusSection}</div></div>
-          :<div style={{display:"flex",flexDirection:"column",gap:14}}>{rouletteSection}{statusSection}</div>
-        }
+      <div style={{position:"relative",zIndex:5,padding:isPC?"32px 40px":"24px 14px 0"}}>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:isPC?28:14}}>
+          {rouletteSection}
+          {statusSection}
+        </div>
       </div>
     </div>
   );

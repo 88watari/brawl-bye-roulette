@@ -15,6 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap');
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
@@ -176,6 +177,68 @@ function PCToggle({isPC,onToggle}){
 }
 
 // ── 메인 앱 (isPC를 최상위에서 단독 관리) ────────────────────────────────
+// ── 대진표 뷰 ──────────────────────────────────────────────────────────────
+function BracketView({teams,byeWinners,isPC}){
+  const nonBye=teams.filter(t=>!byeWinners.find(b=>b.idx===t.idx));
+  const pairs=[];
+  for(let i=0;i<nonBye.length;i+=2) pairs.push([nonBye[i],nonBye[i+1]||null]);
+
+  const Chip=({t,badge})=>(
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3,padding:"8px 10px",borderRadius:10,background:t.color+"33",border:"2px solid "+t.color+"88",minWidth:isPC?76:58}}>
+      {badge&&<span style={{fontSize:8,color:"#FFD700",fontWeight:900,letterSpacing:0.5}}>{badge}</span>}
+      <div style={{width:30,height:30,borderRadius:"50%",background:t.color,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:13,color:"#fff",boxShadow:"0 0 8px "+t.color+"88"}}>{t.idx+1}</div>
+      <span style={{fontSize:isPC?11:9,fontWeight:900,color:"#fff",whiteSpace:"nowrap",maxWidth:70,overflow:"hidden",textOverflow:"ellipsis"}}>{t.name}</span>
+    </div>
+  );
+
+  const saveImage=async()=>{
+    const el=document.getElementById("bracketExport");
+    if(!window.html2canvas)return alert("저장 기능 로드 중입니다. 잠시 후 다시 시도하세요.");
+    try{
+      const canvas=await html2canvas(el,{backgroundColor:"#0d1f4a",scale:2,logging:false,useCORS:true});
+      const a=document.createElement("a");
+      a.download="부전승대진표.png";
+      a.href=canvas.toDataURL("image/png");
+      a.click();
+    }catch(e){alert("이미지 저장 실패: "+e.message);}
+  };
+
+  return(
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:14,width:"100%",maxWidth:isPC?640:340}}>
+      <div id="bracketExport" style={{width:"100%",background:"linear-gradient(160deg,#0d1f4a,#1a3a7a)",borderRadius:16,overflow:"hidden",border:"3px solid rgba(255,220,50,0.4)",boxShadow:"0 8px 32px rgba(0,0,0,0.5)"}}>
+        <div style={{background:"linear-gradient(180deg,#1e5fa8,#0e3060)",padding:"10px 16px",textAlign:"center",borderBottom:"2px solid rgba(255,220,50,0.3)"}}>
+          <div style={{fontSize:isPC?17:14,fontWeight:900,color:"#FFE234",letterSpacing:1}}>🏆 부전승 대진표</div>
+          <div style={{fontSize:10,color:"#88aacc",marginTop:2}}>{teams.length}팀 · 부전승 {byeWinners.length}팀 · 1라운드 {pairs.length}경기</div>
+        </div>
+        <div style={{padding:"14px 16px 12px",borderBottom:"2px dashed rgba(255,220,50,0.2)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+            <div style={{background:"linear-gradient(180deg,#FFE234,#FFB800)",borderRadius:6,padding:"2px 10px",fontSize:isPC?11:10,fontWeight:900,color:"#5a2d00",boxShadow:"0 2px 0 #8B4500"}}>▲ 2라운드 직행 (부전승)</div>
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+            {byeWinners.map((t,i)=><Chip key={i} t={t} badge={"부전승 "+(i+1)}/>)}
+          </div>
+        </div>
+        <div style={{textAlign:"center",padding:"5px 0",fontSize:11,color:"rgba(255,220,50,0.45)",letterSpacing:3}}>── ▼ 1라운드 진행 ──</div>
+        <div style={{padding:"10px 16px 16px",borderTop:"2px dashed rgba(255,255,255,0.08)"}}>
+          <div style={{display:"flex",flexWrap:"wrap",gap:isPC?12:8,justifyContent:"center"}}>
+            {pairs.map((pair,i)=>(
+              <div key={i} style={{display:"flex",alignItems:"center",gap:isPC?6:4,background:"rgba(0,0,0,0.2)",borderRadius:10,padding:"6px 8px"}}>
+                <Chip t={pair[0]}/>
+                <span style={{fontWeight:900,fontSize:isPC?12:10,color:"#FF5555",flexShrink:0}}>VS</span>
+                {pair[1]?<Chip t={pair[1]}/>:<span style={{fontSize:10,color:"#556",padding:"0 4px"}}>TBD</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <button className="bbg" onClick={saveImage} style={{padding:"11px 32px",fontSize:isPC?15:13,borderRadius:50,letterSpacing:1}}>
+        📸 이미지로 저장 (PPT용)
+      </button>
+    </div>
+  );
+}
+
+
 function App(){
   // ★ isPC를 App 최상위에서 관리 — 모든 화면이 이 값을 공유
   const [isPC,setIsPC]=useState(false);
@@ -248,7 +311,7 @@ function App(){
             <span style={{fontSize:13,color:"#FFE234",fontWeight:900}}>{teamCount}개 팀 중 {byeCountInput}개 팀 부전승 추첨</span>
           </div>
           <button className="bb" onClick={handleStart} style={{padding:"14px 0",fontSize:18,letterSpacing:2,borderRadius:50,width:"100%"}}>추첨 시작 →</button>
-          <p style={{textAlign:"center",fontSize:9,color:"#334"}}>v1.4</p>
+          <p style={{textAlign:"center",fontSize:9,color:"#334"}}>v1.5</p>
         </div>
       </div>
     </div>
@@ -259,18 +322,9 @@ function App(){
     <div style={{minHeight:"100vh",position:"relative"}}>
       <BgDecor/>
       <Header title="🎊 추첨 완료!"/>
-      <div style={{position:"relative",zIndex:5,display:"flex",flexDirection:"column",alignItems:"center",padding:"32px 24px",paddingBottom:48}}>
-        <p style={{fontSize:12,color:"#88aacc",marginBottom:24}}>총 {byeWinners.length}팀 부전승 확정</p>
-        <div style={{width:"100%",maxWidth:isPC?540:360,display:"flex",flexDirection:"column",gap:10,marginBottom:28}}>
-          {byeWinners.map((t,i)=>(
-            <div key={i} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 18px",borderRadius:14,background:`linear-gradient(135deg,${t.color}44,${t.color}22)`,border:`3px solid ${t.color}88`,boxShadow:`0 3px 0 ${t.color}44`}}>
-              <div style={{width:44,height:44,flexShrink:0}}>{getIcon(t.idx,"white")}</div>
-              <div><div style={{fontSize:11,color:"#FFD700",fontWeight:900,letterSpacing:1}}>부전승 {i+1}</div><div style={{fontSize:isPC?22:18,color:"#fff",fontWeight:900}}>{t.name}</div></div>
-              <div style={{marginLeft:"auto",fontSize:26}}>🏆</div>
-            </div>
-          ))}
-        </div>
-        <button className="bb" onClick={handleReset} style={{padding:"14px 48px",fontSize:17,letterSpacing:1,borderRadius:50}}>🔄 처음으로</button>
+      <div style={{position:"relative",zIndex:5,display:"flex",flexDirection:"column",alignItems:"center",padding:"24px 16px 56px",gap:16}}>
+        <BracketView teams={teams} byeWinners={byeWinners} isPC={isPC}/>
+        <button className="bb" onClick={handleReset} style={{padding:"12px 40px",fontSize:16,letterSpacing:1,borderRadius:50}}>🔄 처음으로</button>
       </div>
     </div>
   );
